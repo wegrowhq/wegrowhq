@@ -1,0 +1,96 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.pnp
+.pnp.*
+
+# Package manager
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build outputs (monorepo)
+dist/
+.next/
+out/
+build/
+.turbo/
+*.tsbuildinfo
+
+# NestJS / TypeScript incremental
+# (dist/ covered above)
+
+# Environment & secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# Docker — local overrides only
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# Prisma — generated client lives in node_modules; ignore local DB files
+*.db
+*.db-journal
+.prisma/
+
+# Testing
+coverage/
+.nyc_output/
+.jest/
+
+# Lint / format caches
+.eslintcache
+.prettiercache
+
+# Logs
+*.log
+logs/
+
+# IDE & editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Deployment platform local config
+.vercel/
+.render/
+
+# Observability (local dev data — Step 6+)
+prometheus-data/
+grafana-data/
+*.local.yml
+
+# Sentry (local CLI config)
+.sentryclirc
+
+# Certificates & keys (local dev only)
+*.pem
+*.key
+*.crt
+
+# Temp / scratch
+tmp/
+temp/
+.tmp/
+.temp/
+*.tmp
+*.bak
+
+# MacOS metadata
+.AppleDouble
+.LSOverride
+
+# Windows
+ehthumbs.db
+DeveloperTasks.md
+SRD.md
+packages/

@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+.ink-bg {
+  background-image:
+    linear-gradient(rgba(24, 104, 219, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(24, 104, 219, 0.04) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+
+.moss-glow {
+  background: radial-gradient(
+    60% 60% at 70% 20%,
+    rgba(24, 104, 219, 0.1),
+    transparent 70%
+  );
+}

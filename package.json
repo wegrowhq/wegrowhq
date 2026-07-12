@@ -1,0 +1,37 @@
+{
+  "name": "wegrowhq",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
+    "postinstall": "pnpm --filter @wegrowhq/db db:generate",
+    "db:generate": "pnpm --filter @wegrowhq/db db:generate",
+    "db:migrate": "pnpm --filter @wegrowhq/db db:migrate",
+    "db:migrate:deploy": "pnpm --filter @wegrowhq/db db:migrate:deploy",
+    "db:studio": "pnpm --filter @wegrowhq/db db:studio",
+    "db:reset": "pnpm --filter @wegrowhq/db db:reset",
+    "db:setup": "bash scripts/db-setup.sh",
+    "docker:infra": "docker compose up -d postgres redis rabbitmq prometheus grafana",
+    "docker:infra:down": "docker compose down",
+    "docker:infra:verify": "bash scripts/verify-infra.sh",
+    "docker:apps": "docker compose --profile apps up -d --build",
+    "docker:down": "docker compose --profile apps down",
+    "docker:logs": "docker compose logs -f",
+    "sentry:test": "bash scripts/test-sentry.sh"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.35.1"
+  }
+}

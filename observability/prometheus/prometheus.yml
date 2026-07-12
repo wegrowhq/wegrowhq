@@ -1,0 +1,22 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # API running locally on the host (pnpm dev)
+  - job_name: wegrowhq-api-local
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:4000"]
+        labels:
+          environment: local
+          service: wegrowhq-api
+
+  # API running in Docker (pnpm docker:apps)
+  - job_name: wegrowhq-api-docker
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:4000"]
+        labels:
+          environment: docker
+          service: wegrowhq-api
