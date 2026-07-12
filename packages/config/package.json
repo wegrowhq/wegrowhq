@@ -1,0 +1,17 @@
+{
+  "name": "@wegrowhq/config",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./eslint/base": "./eslint/base.js",
+    "./eslint/typescript": "./eslint/typescript.js",
+    "./typescript/base": "./typescript/base.json",
+    "./typescript/nextjs": "./typescript/nextjs.json",
+    "./typescript/nestjs": "./typescript/nestjs.json",
+    "./tailwind/theme.css": "./tailwind/theme.css"
+  },
+  "devDependencies": {
+    "eslint": "^9.30.1",
+    "typescript-eslint": "^8.35.1"
+  }
+}

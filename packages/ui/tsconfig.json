@@ -1,0 +1,10 @@
+{
+  "extends": "@wegrowhq/config/typescript/base",
+  "compilerOptions": {
+    "lib": ["dom", "ES2022"],
+    "jsx": "react-jsx",
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}

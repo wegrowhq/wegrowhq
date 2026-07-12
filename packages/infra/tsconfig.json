@@ -1,0 +1,10 @@
+{
+  "extends": "@wegrowhq/config/typescript/base",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
+  "include": ["src"]
+}

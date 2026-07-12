@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #111827;
+  --ink-muted: #4b5563;
+  --ink-subtle: #9ca3af;
+  --accent: #1868db;
+  --accent-hover: #1457b8;
+  --accent-soft: #eef4fd;
+  --accent-muted: #a3c4f3;
+  --secondary: #0f52b0;
+  --secondary-soft: #e8f0fc;
+  --bg: #ffffff;
+  --bg-muted: #f9fafb;
+  --border: rgba(17, 24, 39, 0.08);
+  --terminal-bg: #111827;
+  --terminal-text: #e5e7eb;
+  --terminal-muted: #9ca3af;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-muted: var(--accent-muted);
+  --color-secondary: var(--secondary);
+  --color-secondary-soft: var(--secondary-soft);
+  --color-bg: var(--bg);
+  --color-bg-muted: var(--bg-muted);
+  --color-terminal-bg: var(--terminal-bg);
+  --color-terminal-text: var(--terminal-text);
+  --color-terminal-muted: var(--terminal-muted);
+  --font-sans: var(--font-work-sans);
+  --font-mono: var(--font-space-mono);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-work-sans), system-ui, sans-serif;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
