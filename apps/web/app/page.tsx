@@ -1,9 +1,15 @@
+"use client";
+
 import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@wegrowhq/ui";
+import { useAuth } from "@/lib/auth-context";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 export default function HomePage() {
+  const { user, loading, logout } = useAuth();
+
   return (
     <main className="relative min-h-screen overflow-hidden">
       <div className="pointer-events-none absolute inset-0 ink-bg moss-glow" />
@@ -18,12 +24,32 @@ export default function HomePage() {
         </h1>
 
         <p className="mt-5 max-w-2xl text-lg text-ink-muted">
-          Phase 0 foundation is live. The app shell shares the same design
-          tokens as wegrowhq.com and docs.wegrowhq.com.
+          Phase 1 identity is underway — sign up, sign in, and manage your
+          profile. OAuth, 2FA, and org RBAC come next.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Button>Get started</Button>
+          {loading ? (
+            <Button disabled>Loading…</Button>
+          ) : user ? (
+            <>
+              <span className="text-sm font-medium text-ink">
+                Signed in as {user.displayName}
+              </span>
+              <Button variant="secondary" onClick={() => void logout()}>
+                Sign out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link href="/signup">
+                <Button>Get started</Button>
+              </Link>
+              <Link href="/login">
+                <Button variant="secondary">Sign in</Button>
+              </Link>
+            </>
+          )}
           <a
             href={`${apiUrl}/health`}
             className="inline-flex items-center gap-2 text-sm font-semibold text-accent hover:text-accent-hover"
@@ -38,7 +64,7 @@ export default function HomePage() {
         <div className="mt-12 grid gap-4 sm:grid-cols-3">
           {[
             { label: "Frontend", value: "Next.js 16 + Tailwind 4" },
-            { label: "Backend", value: "NestJS API" },
+            { label: "Backend", value: "NestJS + JWT sessions" },
             { label: "Monorepo", value: "Turborepo + pnpm" },
           ].map((item) => (
             <div

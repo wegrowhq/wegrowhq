@@ -6,19 +6,33 @@ initializeSentry();
 initializeTelemetry();
 
 import "reflect-metadata";
+import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import cookieParser from "cookie-parser";
 import { AppModule } from "./app.module";
+import { getEnv } from "./config/env";
 
 async function bootstrap() {
+  getEnv();
+
   const app = await NestFactory.create(AppModule);
+  const env = getEnv();
+
+  app.use(cookieParser());
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
 
   app.enableCors({
-    origin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
+    origin: env.WEB_ORIGIN,
     credentials: true,
   });
 
-  const port = Number(process.env.PORT ?? 4000);
-  await app.listen(port);
+  await app.listen(env.PORT);
 }
 
 void bootstrap();

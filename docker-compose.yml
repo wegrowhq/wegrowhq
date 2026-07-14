@@ -96,6 +96,7 @@ services:
       DATABASE_URL: postgresql://wegrowhq:wegrowhq@postgres:5432/wegrowhq
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://wegrowhq:wegrowhq@rabbitmq:5672
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-only-change-me-use-openssl-rand-base64-48-in-prod}
     depends_on:
       postgres:
         condition: service_healthy
