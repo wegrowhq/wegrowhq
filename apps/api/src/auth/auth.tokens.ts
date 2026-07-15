@@ -11,3 +11,7 @@ export function createRefreshToken(): string {
 export function createPasswordResetToken(): string {
   return randomBytes(32).toString("base64url");
 }
+
+export function createEmailVerificationToken(): string {
+  return randomBytes(32).toString("base64url");
+}

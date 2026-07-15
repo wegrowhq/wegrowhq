@@ -5,7 +5,9 @@ import { Button, Input } from "@wegrowhq/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AuthDivider } from "@/components/auth-divider";
 import { AuthShell } from "@/components/auth-shell";
+import { OAuthGoogleButton } from "@/components/oauth-google-button";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
@@ -50,6 +52,8 @@ export default function SignupPage() {
         </>
       }
     >
+      <OAuthGoogleButton label="Sign up with Google" />
+      <AuthDivider />
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <Input
           label="Display name"

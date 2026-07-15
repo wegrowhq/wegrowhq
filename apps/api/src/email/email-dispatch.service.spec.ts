@@ -14,6 +14,7 @@ describe("EmailDispatchService", () => {
     NODE_ENV: "test",
     PORT: 4000,
     WEB_ORIGIN: "http://localhost:3000",
+    API_ORIGIN: "http://localhost:4000",
     DATABASE_URL: "postgresql://test",
     JWT_ACCESS_SECRET: "test-secret-at-least-32-characters-long",
     JWT_ACCESS_TTL_SECONDS: 900,

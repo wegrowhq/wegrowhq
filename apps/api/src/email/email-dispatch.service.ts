@@ -1,6 +1,13 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { buildPasswordResetEmail } from "@wegrowhq/email";
-import type { EmailMessage, PasswordResetEmailPayload } from "@wegrowhq/types";
+import {
+  buildEmailVerificationEmail,
+  buildPasswordResetEmail,
+} from "@wegrowhq/email";
+import type {
+  EmailMessage,
+  EmailVerificationEmailPayload,
+  PasswordResetEmailPayload,
+} from "@wegrowhq/types";
 import { EmailService, QueueService } from "@wegrowhq/infra";
 import { APP_ENV } from "../config/config.module";
 import type { AppEnv } from "../config/env";
@@ -19,11 +26,7 @@ export class EmailDispatchService {
   async sendPasswordReset(payload: PasswordResetEmailPayload): Promise<void> {
     const { subject, html, text } = buildPasswordResetEmail({
       ...payload,
-      brand: {
-        appName: this.env.EMAIL_FROM_NAME,
-        appUrl: this.env.WEB_ORIGIN,
-        supportEmail: this.env.EMAIL_SUPPORT_ADDRESS,
-      },
+      brand: this.brand(),
     });
 
     await this.dispatch({
@@ -32,6 +35,30 @@ export class EmailDispatchService {
       html,
       text,
     });
+  }
+
+  async sendEmailVerification(
+    payload: EmailVerificationEmailPayload,
+  ): Promise<void> {
+    const { subject, html, text } = buildEmailVerificationEmail({
+      ...payload,
+      brand: this.brand(),
+    });
+
+    await this.dispatch({
+      to: payload.to,
+      subject,
+      html,
+      text,
+    });
+  }
+
+  private brand() {
+    return {
+      appName: this.env.EMAIL_FROM_NAME,
+      appUrl: this.env.WEB_ORIGIN,
+      supportEmail: this.env.EMAIL_SUPPORT_ADDRESS,
+    };
   }
 
   /** Queue-first delivery with direct-send fallback. Never throws. */

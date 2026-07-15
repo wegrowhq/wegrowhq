@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@wegrowhq/ui";
+import { EmailVerificationBanner } from "@/components/email-verification-banner";
 import { useAuth } from "@/lib/auth-context";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -13,6 +14,7 @@ export default function HomePage() {
   return (
     <main className="relative min-h-screen overflow-hidden">
       <div className="pointer-events-none absolute inset-0 ink-bg moss-glow" />
+      <EmailVerificationBanner />
 
       <div className="relative mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-6 py-16">
         <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-accent">
@@ -24,8 +26,8 @@ export default function HomePage() {
         </h1>
 
         <p className="mt-5 max-w-2xl text-lg text-ink-muted">
-          Phase 1 identity is underway — sign up, sign in, and manage your
-          profile. OAuth, 2FA, and org RBAC come next.
+          Phase 1 identity is underway — sign up with email or Google, verify
+          your email, and manage your profile. 2FA and org RBAC come next.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">

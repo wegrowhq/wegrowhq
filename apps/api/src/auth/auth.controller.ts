@@ -7,6 +7,7 @@ import {
   Post,
   Req,
   Res,
+  UseGuards,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { Inject } from "@nestjs/common";
@@ -18,10 +19,14 @@ import { Public } from "./decorators/public.decorator";
 import {
   ForgotPasswordDto,
   LoginDto,
+  ResendVerificationDto,
   ResetPasswordDto,
   SignupDto,
   UpdateProfileDto,
+  VerifyEmailDto,
 } from "./dto/auth.dto";
+import { GoogleOAuthGuard } from "./guards/google-oauth.guard";
+import type { OAuthProfile } from "./oauth.types";
 import type { JwtPayload } from "./strategies/jwt.strategy";
 
 @Controller("auth")
@@ -44,6 +49,9 @@ export class AuthController {
     return {
       accessToken: result.accessToken,
       user: result.user,
+      ...(result.verificationToken
+        ? { verificationToken: result.verificationToken }
+        : {}),
     };
   }
 
@@ -61,6 +69,42 @@ export class AuthController {
       accessToken: result.accessToken,
       user: result.user,
     };
+  }
+
+  @Public()
+  @Get("google")
+  @UseGuards(GoogleOAuthGuard)
+  googleAuth() {
+    // Passport redirects to Google.
+  }
+
+  @Public()
+  @Get("google/callback")
+  @UseGuards(GoogleOAuthGuard)
+  async googleCallback(
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const profile = req.user as OAuthProfile | undefined;
+    if (!profile?.email) {
+      res.redirect(
+        `${this.env.WEB_ORIGIN}/login?oauth_error=${encodeURIComponent("Google sign-in failed")}`,
+      );
+      return;
+    }
+
+    try {
+      const result = await this.authService.loginWithOAuth(
+        profile,
+        this.getSessionMeta(req),
+      );
+      this.setRefreshCookie(res, result.refreshToken);
+      res.redirect(`${this.env.WEB_ORIGIN}/auth/oauth/callback`);
+    } catch {
+      res.redirect(
+        `${this.env.WEB_ORIGIN}/login?oauth_error=${encodeURIComponent("Google sign-in failed")}`,
+      );
+    }
   }
 
   @Public()
@@ -142,6 +186,25 @@ export class AuthController {
   @Post("reset-password")
   async resetPassword(@Body() dto: ResetPasswordDto) {
     await this.authService.resetPassword(dto);
+  }
+
+  @Public()
+  @Post("verify-email")
+  verifyEmail(@Body() dto: VerifyEmailDto) {
+    return this.authService.verifyEmail(dto);
+  }
+
+  /** Public resend by email — does not reveal whether the account exists. */
+  @Public()
+  @Post("resend-verification")
+  resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.authService.resendVerification(dto);
+  }
+
+  /** Authenticated resend for the signed-in user. */
+  @Post("me/resend-verification")
+  resendVerificationForMe(@CurrentUser() user: JwtPayload) {
+    return this.authService.resendVerificationForUser(user.sub);
   }
 
   private getSessionMeta(req: Request) {

@@ -50,6 +50,14 @@ export interface ResetPasswordRequest {
   password: string;
 }
 
+export interface VerifyEmailRequest {
+  token: string;
+}
+
+export interface ResendVerificationRequest {
+  email?: string;
+}
+
 export interface UpdateProfileRequest {
   displayName?: string;
   timezone?: string;

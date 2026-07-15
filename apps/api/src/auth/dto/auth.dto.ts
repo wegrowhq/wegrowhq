@@ -48,6 +48,17 @@ export class ResetPasswordDto {
   password!: string;
 }
 
+export class VerifyEmailDto {
+  @IsString()
+  @MinLength(1)
+  token!: string;
+}
+
+export class ResendVerificationDto {
+  @IsEmail()
+  email!: string;
+}
+
 export class UpdateProfileDto {
   @IsOptional()
   @IsString()

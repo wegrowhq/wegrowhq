@@ -3,18 +3,23 @@
 import type { AuthTokensResponse } from "@wegrowhq/types";
 import { Button, Input } from "@wegrowhq/ui";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { AuthDivider } from "@/components/auth-divider";
 import { AuthShell } from "@/components/auth-shell";
+import { OAuthGoogleButton } from "@/components/oauth-google-button";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setSession } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    searchParams.get("oauth_error"),
+  );
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -49,6 +54,8 @@ export default function LoginPage() {
         </>
       }
     >
+      <OAuthGoogleButton />
+      <AuthDivider />
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <Input
           label="Email"
@@ -80,5 +87,13 @@ export default function LoginPage() {
         </Button>
       </form>
     </AuthShell>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

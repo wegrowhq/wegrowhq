@@ -4,11 +4,19 @@ import { JwtModule } from "@nestjs/jwt";
 import { PassportModule } from "@nestjs/passport";
 import { APP_ENV } from "../config/config.module";
 import type { AppEnv } from "../config/env";
+import { getEnv } from "../config/env";
 import { EmailModule } from "../email/email.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
+import { GoogleOAuthGuard } from "./guards/google-oauth.guard";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
+import { GoogleStrategy } from "./strategies/google.strategy";
 import { JwtStrategy } from "./strategies/jwt.strategy";
+
+const googleEnabled = (() => {
+  const env = getEnv();
+  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+})();
 
 @Module({
   imports: [
@@ -28,6 +36,8 @@ import { JwtStrategy } from "./strategies/jwt.strategy";
   providers: [
     AuthService,
     JwtStrategy,
+    GoogleOAuthGuard,
+    ...(googleEnabled ? [GoogleStrategy] : []),
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,

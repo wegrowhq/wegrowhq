@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/** Treat blank env strings as unset (common with copied .env.example values). */
+const optionalNonEmptyString = z.preprocess((value) => {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? undefined : trimmed;
+}, z.string().min(1).optional());
+
 const envSchema = z
   .object({
     NODE_ENV: z
@@ -7,6 +14,7 @@ const envSchema = z
       .default("development"),
     PORT: z.coerce.number().int().positive().default(4000),
     WEB_ORIGIN: z.string().url(),
+    API_ORIGIN: z.string().url().default("http://localhost:4000"),
     DATABASE_URL: z.string().min(1),
     JWT_ACCESS_SECRET: z.string().min(32),
     JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
@@ -20,6 +28,8 @@ const envSchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((value) => value === "true"),
+    GOOGLE_CLIENT_ID: optionalNonEmptyString,
+    GOOGLE_CLIENT_SECRET: optionalNonEmptyString,
     CACHE_PROVIDER: z.enum(["redis", "memory"]).default("redis"),
     QUEUE_PROVIDER: z.enum(["rabbitmq", "memory"]).default("rabbitmq"),
     REDIS_URL: z.string().optional(),
@@ -48,6 +58,17 @@ const envSchema = z
         code: "custom",
         message: "RESEND_API_KEY is required when EMAIL_PROVIDER=resend",
         path: ["RESEND_API_KEY"],
+      });
+    }
+
+    const googleConfigured =
+      Boolean(data.GOOGLE_CLIENT_ID) !== Boolean(data.GOOGLE_CLIENT_SECRET);
+    if (googleConfigured) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set or both omitted",
+        path: ["GOOGLE_CLIENT_ID"],
       });
     }
   });

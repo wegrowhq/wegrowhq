@@ -13,9 +13,13 @@ import { APP_ENV } from "../config/config.module";
 import type { AppEnv } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 import { EmailDispatchService } from "../email/email-dispatch.service";
-import { PASSWORD_RESET_TTL_MS } from "./auth.constants";
+import {
+  EMAIL_VERIFICATION_TTL_MS,
+  PASSWORD_RESET_TTL_MS,
+} from "./auth.constants";
 import { AuthErrors } from "./auth.errors";
 import {
+  createEmailVerificationToken,
   createPasswordResetToken,
   createRefreshToken,
   hashToken,
@@ -25,9 +29,12 @@ import type {
   ForgotPasswordDto,
   LoginDto,
   ResetPasswordDto,
+  ResendVerificationDto,
   SignupDto,
   UpdateProfileDto,
+  VerifyEmailDto,
 } from "./dto/auth.dto";
+import type { OAuthProfile } from "./oauth.types";
 
 interface SessionMeta {
   userAgent?: string;
@@ -36,6 +43,7 @@ interface SessionMeta {
 
 interface AuthResult extends AuthTokensResponse {
   refreshToken: string;
+  verificationToken?: string;
 }
 
 @Injectable()
@@ -64,7 +72,15 @@ export class AuthService {
       },
     });
 
-    return this.createSessionForUser(user, meta);
+    const verificationToken = await this.issueEmailVerification(user);
+    const session = await this.createSessionForUser(user, meta);
+
+    return {
+      ...session,
+      ...(this.shouldExposeDevEmailTokens()
+        ? { verificationToken }
+        : {}),
+    };
   }
 
   async login(dto: LoginDto, meta: SessionMeta): Promise<AuthResult> {
@@ -214,6 +230,223 @@ export class AuthService {
         data: { revokedAt: new Date() },
       }),
     ]);
+  }
+
+  async verifyEmail(dto: VerifyEmailDto): Promise<UserProfile> {
+    const tokenHash = hashToken(dto.token);
+    const verification = await this.prisma.emailVerificationToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+
+    if (
+      !verification ||
+      verification.usedAt ||
+      verification.expiresAt.getTime() <= Date.now()
+    ) {
+      throw AuthErrors.invalidVerificationToken();
+    }
+
+    if (verification.user.emailVerifiedAt) {
+      await this.prisma.emailVerificationToken.update({
+        where: { id: verification.id },
+        data: { usedAt: new Date() },
+      });
+      return this.toUserProfile(verification.user);
+    }
+
+    const [user] = await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: verification.userId },
+        data: { emailVerifiedAt: new Date() },
+      }),
+      this.prisma.emailVerificationToken.update({
+        where: { id: verification.id },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.emailVerificationToken.updateMany({
+        where: {
+          userId: verification.userId,
+          usedAt: null,
+          id: { not: verification.id },
+        },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+
+    return this.toUserProfile(user);
+  }
+
+  /**
+   * Soft verification — always succeeds for unknown/already-verified emails
+   * so callers cannot enumerate accounts.
+   */
+  async resendVerification(
+    dto: ResendVerificationDto,
+  ): Promise<{ verificationToken?: string }> {
+    if (!dto.email) {
+      throw AuthErrors.unauthorized();
+    }
+
+    const email = dto.email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (!user || user.emailVerifiedAt) {
+      return {};
+    }
+
+    const verificationToken = await this.issueEmailVerification(user);
+
+    if (this.shouldExposeDevEmailTokens()) {
+      return { verificationToken };
+    }
+
+    return {};
+  }
+
+  async resendVerificationForUser(
+    userId: string,
+  ): Promise<{ verificationToken?: string }> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+    });
+
+    if (user.emailVerifiedAt) {
+      throw AuthErrors.emailAlreadyVerified();
+    }
+
+    const verificationToken = await this.issueEmailVerification(user);
+
+    if (this.shouldExposeDevEmailTokens()) {
+      return { verificationToken };
+    }
+
+    return {};
+  }
+
+  isGoogleOAuthEnabled(): boolean {
+    return Boolean(this.env.GOOGLE_CLIENT_ID && this.env.GOOGLE_CLIENT_SECRET);
+  }
+
+  /**
+   * Sign in or register via OAuth. Links by provider account first, then by email.
+   */
+  async loginWithOAuth(
+    profile: OAuthProfile,
+    meta: SessionMeta,
+  ): Promise<AuthResult> {
+    const email = profile.email.trim().toLowerCase();
+    if (!email) {
+      throw AuthErrors.oauthEmailRequired();
+    }
+
+    const existingAccount = await this.prisma.oAuthAccount.findUnique({
+      where: {
+        provider_providerUserId: {
+          provider: profile.provider,
+          providerUserId: profile.providerUserId,
+        },
+      },
+      include: { user: true },
+    });
+
+    if (existingAccount) {
+      const user = await this.maybeMarkOAuthEmailVerified(
+        existingAccount.user,
+        profile,
+      );
+      return this.createSessionForUser(user, meta);
+    }
+
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (existingUser) {
+      await this.prisma.oAuthAccount.create({
+        data: {
+          userId: existingUser.id,
+          provider: profile.provider,
+          providerUserId: profile.providerUserId,
+        },
+      });
+
+      const user = await this.maybeMarkOAuthEmailVerified(existingUser, profile);
+      const withAvatar =
+        !user.avatarUrl && profile.avatarUrl
+          ? await this.prisma.user.update({
+              where: { id: user.id },
+              data: { avatarUrl: profile.avatarUrl },
+            })
+          : user;
+
+      return this.createSessionForUser(withAvatar, meta);
+    }
+
+    const user = await this.prisma.user.create({
+      data: {
+        email,
+        displayName: profile.displayName.trim() || email.split("@")[0]!,
+        avatarUrl: profile.avatarUrl ?? null,
+        passwordHash: null,
+        emailVerifiedAt: profile.emailVerified ? new Date() : null,
+        oauthAccounts: {
+          create: {
+            provider: profile.provider,
+            providerUserId: profile.providerUserId,
+          },
+        },
+      },
+    });
+
+    return this.createSessionForUser(user, meta);
+  }
+
+  private async maybeMarkOAuthEmailVerified(
+    user: User,
+    profile: OAuthProfile,
+  ): Promise<User> {
+    if (user.emailVerifiedAt || !profile.emailVerified) {
+      return user;
+    }
+
+    return this.prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: new Date() },
+    });
+  }
+
+  private async issueEmailVerification(user: User): Promise<string> {
+    const token = createEmailVerificationToken();
+
+    await this.prisma.emailVerificationToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+
+    await this.prisma.emailVerificationToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: hashToken(token),
+        expiresAt: new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS),
+      },
+    });
+
+    const verifyUrl = `${this.env.WEB_ORIGIN}/verify-email?token=${encodeURIComponent(token)}`;
+    await this.emailDispatch.sendEmailVerification({
+      to: user.email,
+      displayName: user.displayName,
+      verifyUrl,
+    });
+
+    return token;
+  }
+
+  private shouldExposeDevEmailTokens(): boolean {
+    return (
+      this.env.NODE_ENV === "development" &&
+      this.env.EMAIL_PROVIDER === "console"
+    );
   }
 
   private async createSessionForUser(

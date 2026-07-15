@@ -18,21 +18,28 @@ describe("AuthService", () => {
       | "user"
       | "session"
       | "passwordResetToken"
+      | "emailVerificationToken"
+      | "oAuthAccount"
       | "$transaction"
     >
   >;
   let jwtService: jest.Mocked<Pick<JwtService, "signAsync">>;
-  let emailDispatch: jest.Mocked<Pick<EmailDispatchService, "sendPasswordReset">>;
+  let emailDispatch: jest.Mocked<
+    Pick<EmailDispatchService, "sendPasswordReset" | "sendEmailVerification">
+  >;
   const env: AppEnv = {
     NODE_ENV: "test",
     PORT: 4000,
     WEB_ORIGIN: "http://localhost:3000",
+    API_ORIGIN: "http://localhost:4000",
     DATABASE_URL: "postgresql://test",
     JWT_ACCESS_SECRET: "test-secret-at-least-32-characters-long",
     JWT_ACCESS_TTL_SECONDS: 900,
     JWT_REFRESH_TTL_SECONDS: 604800,
     REFRESH_COOKIE_NAME: "wegrowhq_refresh",
     COOKIE_SECURE: false,
+    GOOGLE_CLIENT_ID: "google-client-id",
+    GOOGLE_CLIENT_SECRET: "google-client-secret",
     CACHE_PROVIDER: "memory",
     QUEUE_PROVIDER: "memory",
     EMAIL_PROVIDER: "console",
@@ -76,6 +83,16 @@ describe("AuthService", () => {
         create: jest.fn(),
         update: jest.fn(),
       },
+      emailVerificationToken: {
+        findUnique: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      },
+      oAuthAccount: {
+        findUnique: jest.fn(),
+        create: jest.fn(),
+      },
       $transaction: jest.fn(),
     } as unknown as typeof prisma;
 
@@ -85,6 +102,7 @@ describe("AuthService", () => {
 
     emailDispatch = {
       sendPasswordReset: jest.fn().mockResolvedValue(undefined),
+      sendEmailVerification: jest.fn().mockResolvedValue(undefined),
     };
 
     service = new AuthService(
@@ -95,13 +113,19 @@ describe("AuthService", () => {
     );
   });
 
-  it("signs up a new user and creates a session", async () => {
+  it("signs up a new user, creates a session, and sends verification email", async () => {
     jest.mocked(prisma.user.findUnique).mockResolvedValue(null);
     jest.mocked(bcrypt.hash).mockResolvedValue("hashed-password" as never);
     jest.mocked(prisma.user.create).mockResolvedValue({
       ...user,
       passwordHash: "hashed-password",
     });
+    jest
+      .mocked(prisma.emailVerificationToken.updateMany)
+      .mockResolvedValue({} as never);
+    jest
+      .mocked(prisma.emailVerificationToken.create)
+      .mockResolvedValue({} as never);
     jest.mocked(prisma.session.create).mockResolvedValue({} as never);
 
     const result = await service.signup(
@@ -116,6 +140,15 @@ describe("AuthService", () => {
     expect(result.accessToken).toBe("access-token");
     expect(result.user.email).toBe("dev@wegrowhq.com");
     expect(prisma.session.create).toHaveBeenCalled();
+    expect(emailDispatch.sendEmailVerification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "dev@wegrowhq.com",
+        displayName: "Dev",
+        verifyUrl: expect.stringContaining("/verify-email?token="),
+      }),
+    );
+    // Dev token exposure is limited to NODE_ENV=development + EMAIL_PROVIDER=console
+    expect(result.verificationToken).toBeUndefined();
   });
 
   it("rejects duplicate signup emails with a stable error code", async () => {
@@ -201,5 +234,95 @@ describe("AuthService", () => {
     await expect(
       service.resetPassword({ token: "bad-token", password: "password123" }),
     ).rejects.toEqual(AuthErrors.invalidResetToken());
+  });
+
+  it("creates a user from a new Google OAuth profile", async () => {
+    jest.mocked(prisma.oAuthAccount.findUnique).mockResolvedValue(null);
+    jest.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    jest.mocked(prisma.user.create).mockResolvedValue({
+      ...user,
+      passwordHash: null,
+      emailVerifiedAt: new Date("2025-01-01T00:00:00.000Z"),
+      avatarUrl: "https://example.com/avatar.png",
+    });
+    jest.mocked(prisma.session.create).mockResolvedValue({} as never);
+
+    const result = await service.loginWithOAuth(
+      {
+        provider: "google",
+        providerUserId: "google-1",
+        email: "dev@wegrowhq.com",
+        displayName: "Dev",
+        avatarUrl: "https://example.com/avatar.png",
+        emailVerified: true,
+      },
+      {},
+    );
+
+    expect(result.user.emailVerified).toBe(true);
+    expect(prisma.user.create).toHaveBeenCalled();
+  });
+
+  it("links Google OAuth to an existing email account", async () => {
+    jest.mocked(prisma.oAuthAccount.findUnique).mockResolvedValue(null);
+    jest.mocked(prisma.user.findUnique).mockResolvedValue(user);
+    jest.mocked(prisma.oAuthAccount.create).mockResolvedValue({} as never);
+    jest.mocked(prisma.user.update).mockResolvedValue({
+      ...user,
+      emailVerifiedAt: new Date("2025-01-02T00:00:00.000Z"),
+    });
+    jest.mocked(prisma.session.create).mockResolvedValue({} as never);
+
+    const result = await service.loginWithOAuth(
+      {
+        provider: "google",
+        providerUserId: "google-1",
+        email: "dev@wegrowhq.com",
+        displayName: "Dev",
+        avatarUrl: null,
+        emailVerified: true,
+      },
+      {},
+    );
+
+    expect(prisma.oAuthAccount.create).toHaveBeenCalledWith({
+      data: {
+        userId: user.id,
+        provider: "google",
+        providerUserId: "google-1",
+      },
+    });
+    expect(result.user.id).toBe("user_1");
+  });
+
+  it("verifies email with a valid token", async () => {
+    const verifiedUser = {
+      ...user,
+      emailVerifiedAt: new Date("2025-01-02T00:00:00.000Z"),
+    };
+
+    jest.mocked(prisma.emailVerificationToken.findUnique).mockResolvedValue({
+      id: "evt_1",
+      userId: user.id,
+      tokenHash: hashToken("verify-token"),
+      expiresAt: new Date(Date.now() + 60_000),
+      usedAt: null,
+      createdAt: new Date(),
+      user,
+    } as never);
+    jest.mocked(prisma.$transaction).mockResolvedValue([verifiedUser] as never);
+
+    const profile = await service.verifyEmail({ token: "verify-token" });
+
+    expect(profile.emailVerified).toBe(true);
+    expect(prisma.$transaction).toHaveBeenCalled();
+  });
+
+  it("rejects invalid verification tokens", async () => {
+    jest.mocked(prisma.emailVerificationToken.findUnique).mockResolvedValue(null);
+
+    await expect(service.verifyEmail({ token: "bad" })).rejects.toEqual(
+      AuthErrors.invalidVerificationToken(),
+    );
   });
 });

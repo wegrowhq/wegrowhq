@@ -10,5 +10,7 @@ export type {
 export { defaultEmailBrand } from "./layout/types";
 export { buildPasswordResetEmail } from "./templates/password-reset";
 export type { PasswordResetTemplateInput } from "./templates/password-reset";
+export { buildEmailVerificationEmail } from "./templates/email-verification";
+export type { EmailVerificationTemplateInput } from "./templates/email-verification";
 export { buildNotificationEmail } from "./templates/notification";
 export type { NotificationEmailInput } from "./templates/notification";

@@ -1,6 +1,8 @@
 import {
+  BadRequestException,
   ConflictException,
   HttpException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { AuthErrorCode, type ApiErrorBody } from "@wegrowhq/types";
@@ -11,6 +13,14 @@ function unauthorized(body: ApiErrorBody): UnauthorizedException {
 
 function conflict(body: ApiErrorBody): ConflictException {
   return new ConflictException(body);
+}
+
+function badRequest(body: ApiErrorBody): BadRequestException {
+  return new BadRequestException(body);
+}
+
+function unavailable(body: ApiErrorBody): ServiceUnavailableException {
+  return new ServiceUnavailableException(body);
 }
 
 /** Centralized auth error factories — single source for codes and user-safe messages. */
@@ -37,6 +47,30 @@ export const AuthErrors = {
     unauthorized({
       code: AuthErrorCode.INVALID_RESET_TOKEN,
       message: "Invalid or expired reset token",
+    }),
+
+  oauthNotConfigured: (provider: string) =>
+    unavailable({
+      code: AuthErrorCode.OAUTH_NOT_CONFIGURED,
+      message: `${provider} sign-in is not configured`,
+    }),
+
+  oauthEmailRequired: () =>
+    badRequest({
+      code: AuthErrorCode.OAUTH_EMAIL_REQUIRED,
+      message: "Your OAuth account must provide a verified email address",
+    }),
+
+  invalidVerificationToken: () =>
+    unauthorized({
+      code: AuthErrorCode.INVALID_VERIFICATION_TOKEN,
+      message: "Invalid or expired verification link",
+    }),
+
+  emailAlreadyVerified: () =>
+    badRequest({
+      code: AuthErrorCode.EMAIL_ALREADY_VERIFIED,
+      message: "This email is already verified",
     }),
 
   unauthorized: () =>
