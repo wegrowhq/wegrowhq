@@ -21,6 +21,11 @@ export const theme = {
 
 export type Theme = typeof theme;
 
+export * from "./auth";
+export * from "./email";
+export * from "./errors";
+export * from "./rbac";
+
 export interface HealthResponse {
   status: "ok" | "degraded";
   service: string;
@@ -30,10 +35,4 @@ export interface HealthResponse {
     cache: "ok" | "error";
     queue: "ok" | "error";
   };
-}
-
-export interface ApiErrorResponse {
-  statusCode: number;
-  message: string;
-  error?: string;
 }

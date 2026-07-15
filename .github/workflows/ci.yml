@@ -23,6 +23,11 @@ jobs:
       CACHE_PROVIDER: memory
       QUEUE_PROVIDER: memory
       OTEL_ENABLED: "false"
+      WEB_ORIGIN: http://localhost:3000
+      JWT_ACCESS_SECRET: ci-test-jwt-secret-minimum-32-characters-long
+      EMAIL_PROVIDER: console
+      EMAIL_ENABLED: "true"
+      EMAIL_QUEUE_ENABLED: "true"
 
     steps:
       - name: Checkout

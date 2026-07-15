@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Space_Mono, Work_Sans } from "next/font/google";
 import { theme } from "@wegrowhq/types";
 import "@wegrowhq/ui/styles.css";
+import Providers from "@/components/providers";
 import "./globals.css";
 
 const workSans = Work_Sans({
@@ -33,7 +34,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${workSans.variable} ${spaceMono.variable}`}>
-      <body className="min-h-screen bg-bg text-ink antialiased">{children}</body>
+      <body className="min-h-screen bg-bg text-ink antialiased">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

@@ -15,7 +15,8 @@ apps/
 packages/
   config/ Shared ESLint, TypeScript, Tailwind tokens
   db/     Prisma schema, migrations, database client
-  infra/  CacheStore + QueueProvider abstractions (Redis, RabbitMQ)
+  email/  Branded HTML + plain-text email templates
+  infra/  CacheStore + QueueProvider + EmailProvider abstractions
   types/  Shared TypeScript types
   ui/     Shared React components + theme CSS
 ```
@@ -89,6 +90,26 @@ NEXT_PUBLIC_SENTRY_ENVIRONMENT=development
 
 Uncaught API errors are reported via `SentryGlobalFilter`. The web app reports client/server errors via Next.js instrumentation and `app/global-error.tsx`.
 
+## Email (Resend)
+
+Password reset emails are sent via [Resend](https://resend.com). HTML templates live in `packages/email` and share the same design tokens as the app (`#1868db` accent, Work Sans fallbacks, branded layout).
+
+Configure in `.env`:
+
+```env
+EMAIL_PROVIDER=resend          # resend | console | none
+RESEND_API_KEY=re_…              # from Resend dashboard
+EMAIL_FROM=noreply@wegrowhq.com  # must be a verified sender/domain in Resend
+EMAIL_FROM_NAME=WeGrowHQ
+EMAIL_SUPPORT_ADDRESS=support@wegrowhq.com
+EMAIL_ENABLED=true
+EMAIL_QUEUE_ENABLED=true         # queue first; falls back to direct send if queue fails
+```
+
+- **`console`** — logs emails to the API terminal (no credentials; used in CI)
+- **`none`** — skips sending entirely
+- Delivery is **queue-first** (RabbitMQ). If the queue is down, the API sends directly via Resend. Failures are logged but **never block** auth requests.
+
 ### Optional: run API + web in Docker
 
 Production-like containers (infra + apps):
@@ -147,6 +168,21 @@ pnpm check
 - [x] CI pipeline (GitHub Actions: lint, typecheck, test, build on PR)
 - [x] Observability (OpenTelemetry, Prometheus `/metrics`, Grafana dashboard)
 - [x] Sentry error tracking (API + web, disabled without DSN)
-- [ ] Environment config validation
+- [x] Environment config validation (Zod, fail-fast on boot)
+
+## Phase 1 progress (Identity & Access)
+
+- [x] User model + sessions (refresh token rotation)
+- [x] Email/password signup, login, logout, logout-all
+- [x] JWT access tokens + httpOnly refresh cookie
+- [x] Password reset flow (queued email via Resend, direct-send fallback)
+- [x] Profile read/update (`GET/PATCH /auth/me`)
+- [x] Frontend: login, signup, forgot/reset password pages
+- [x] OAuth Google login
+- [x] Two-factor authentication (TOTP + recovery codes)
+- [x] Email verification (soft — login allowed until verified)
+- [x] Frontend: profile + security settings
+- [x] Change / set password from security settings
+- [x] RBAC skeleton (`@RequirePermissions`, role → permission map; org enforcement in Phase 2)
 
 See [DeveloperTasks.md](./DeveloperTasks.md) for the full roadmap.
