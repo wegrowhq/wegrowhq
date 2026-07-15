@@ -27,7 +27,7 @@ export default function HomePage() {
 
         <p className="mt-5 max-w-2xl text-lg text-ink-muted">
           Phase 1 identity is underway — sign up with email or Google, verify
-          your email, and manage your profile. 2FA and org RBAC come next.
+          your email, enable 2FA, and manage your profile. Org RBAC comes next.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -38,6 +38,9 @@ export default function HomePage() {
               <span className="text-sm font-medium text-ink">
                 Signed in as {user.displayName}
               </span>
+              <Link href="/settings/security">
+                <Button variant="secondary">Security</Button>
+              </Link>
               <Button variant="secondary" onClick={() => void logout()}>
                 Sign out
               </Button>

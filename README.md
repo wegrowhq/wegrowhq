@@ -180,7 +180,7 @@ pnpm check
 - [x] Frontend: login, signup, forgot/reset password pages
 - [x] OAuth Google login (GitHub next)
 - [ ] OAuth GitHub login
-- [ ] Two-factor authentication (TOTP)
+- [x] Two-factor authentication (TOTP + recovery codes)
 - [x] Email verification (soft — login allowed until verified)
 - [ ] RBAC guards (org-scoped roles in Phase 2)
 

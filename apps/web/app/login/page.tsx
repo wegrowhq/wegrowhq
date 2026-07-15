@@ -1,6 +1,6 @@
 "use client";
 
-import type { AuthTokensResponse } from "@wegrowhq/types";
+import type { AuthTokensResponse, LoginResponse } from "@wegrowhq/types";
 import { Button, Input } from "@wegrowhq/ui";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -17,28 +17,105 @@ function LoginForm() {
   const { setSession } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [twoFactorToken, setTwoFactorToken] = useState(
+    searchParams.get("two_factor_token") ?? "",
+  );
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(
     searchParams.get("oauth_error"),
   );
   const [submitting, setSubmitting] = useState(false);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  const needsTwoFactor = Boolean(twoFactorToken);
+
+  async function completeSession(session: AuthTokensResponse) {
+    setSession(session);
+    router.push("/");
+  }
+
+  async function handlePasswordSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
 
     try {
-      const session = await apiRequest<AuthTokensResponse>("/auth/login", {
+      const result = await apiRequest<LoginResponse>("/auth/login", {
         method: "POST",
         body: { email, password },
       });
-      setSession(session);
-      router.push("/");
+
+      if ("requiresTwoFactor" in result) {
+        setTwoFactorToken(result.twoFactorToken);
+        return;
+      }
+
+      await completeSession(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleTwoFactorSubmit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const session = await apiRequest<AuthTokensResponse>(
+        "/auth/2fa/verify-login",
+        {
+          method: "POST",
+          body: { twoFactorToken, code },
+        },
+      );
+      await completeSession(session);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Verification failed");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (needsTwoFactor) {
+    return (
+      <AuthShell
+        title="Two-factor authentication"
+        subtitle="Enter the 6-digit code from your authenticator app, or a recovery code."
+        footer={
+          <button
+            type="button"
+            className="font-semibold text-accent"
+            onClick={() => {
+              setTwoFactorToken("");
+              setCode("");
+              setError(null);
+            }}
+          >
+            Back to sign in
+          </button>
+        }
+      >
+        <form className="flex flex-col gap-4" onSubmit={handleTwoFactorSubmit}>
+          <Input
+            label="Authentication code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            placeholder="123456"
+            required
+          />
+          {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          <Button type="submit" disabled={submitting} className="w-full">
+            {submitting ? "Verifying…" : "Verify and continue"}
+          </Button>
+        </form>
+      </AuthShell>
+    );
   }
 
   return (
@@ -56,7 +133,7 @@ function LoginForm() {
     >
       <OAuthGoogleButton />
       <AuthDivider />
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      <form className="flex flex-col gap-4" onSubmit={handlePasswordSubmit}>
         <Input
           label="Email"
           type="email"

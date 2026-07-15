@@ -12,6 +12,7 @@ import { GoogleOAuthGuard } from "./guards/google-oauth.guard";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { GoogleStrategy } from "./strategies/google.strategy";
 import { JwtStrategy } from "./strategies/jwt.strategy";
+import { TwoFactorService } from "./two-factor.service";
 
 const googleEnabled = (() => {
   const env = getEnv();
@@ -35,6 +36,7 @@ const googleEnabled = (() => {
   controllers: [AuthController],
   providers: [
     AuthService,
+    TwoFactorService,
     JwtStrategy,
     GoogleOAuthGuard,
     ...(googleEnabled ? [GoogleStrategy] : []),
@@ -43,6 +45,6 @@ const googleEnabled = (() => {
       useClass: JwtAuthGuard,
     },
   ],
-  exports: [AuthService],
+  exports: [AuthService, TwoFactorService],
 })
 export class AuthModule {}

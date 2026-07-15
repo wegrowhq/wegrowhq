@@ -5,6 +5,7 @@ import { Prisma } from "@wegrowhq/db";
 import type {
   AuthTokensResponse,
   NotificationPreferences,
+  TwoFactorChallengeResponse,
   UpdateProfileRequest,
   UserProfile,
 } from "@wegrowhq/types";
@@ -33,8 +34,10 @@ import type {
   SignupDto,
   UpdateProfileDto,
   VerifyEmailDto,
+  VerifyTwoFactorLoginDto,
 } from "./dto/auth.dto";
 import type { OAuthProfile } from "./oauth.types";
+import { TwoFactorService } from "./two-factor.service";
 
 interface SessionMeta {
   userAgent?: string;
@@ -46,12 +49,21 @@ interface AuthResult extends AuthTokensResponse {
   verificationToken?: string;
 }
 
+export type LoginOutcome = AuthResult | TwoFactorChallengeResponse;
+
+export function isTwoFactorChallenge(
+  result: LoginOutcome,
+): result is TwoFactorChallengeResponse {
+  return "requiresTwoFactor" in result && result.requiresTwoFactor === true;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly emailDispatch: EmailDispatchService,
+    private readonly twoFactor: TwoFactorService,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
@@ -83,7 +95,7 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto, meta: SessionMeta): Promise<AuthResult> {
+  async login(dto: LoginDto, meta: SessionMeta): Promise<LoginOutcome> {
     const email = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
 
@@ -96,6 +108,17 @@ export class AuthService {
       throw AuthErrors.invalidCredentials();
     }
 
+    return this.finishAuthentication(user, meta);
+  }
+
+  async completeTwoFactorLogin(
+    dto: VerifyTwoFactorLoginDto,
+    meta: SessionMeta,
+  ): Promise<AuthResult> {
+    const user = await this.twoFactor.verifyLoginChallenge(
+      dto.twoFactorToken,
+      dto.code,
+    );
     return this.createSessionForUser(user, meta);
   }
 
@@ -334,7 +357,7 @@ export class AuthService {
   async loginWithOAuth(
     profile: OAuthProfile,
     meta: SessionMeta,
-  ): Promise<AuthResult> {
+  ): Promise<LoginOutcome> {
     const email = profile.email.trim().toLowerCase();
     if (!email) {
       throw AuthErrors.oauthEmailRequired();
@@ -355,7 +378,7 @@ export class AuthService {
         existingAccount.user,
         profile,
       );
-      return this.createSessionForUser(user, meta);
+      return this.finishAuthentication(user, meta);
     }
 
     const existingUser = await this.prisma.user.findUnique({
@@ -380,7 +403,7 @@ export class AuthService {
             })
           : user;
 
-      return this.createSessionForUser(withAvatar, meta);
+      return this.finishAuthentication(withAvatar, meta);
     }
 
     const user = await this.prisma.user.create({
@@ -398,6 +421,22 @@ export class AuthService {
         },
       },
     });
+
+    return this.finishAuthentication(user, meta);
+  }
+
+  private async finishAuthentication(
+    user: User,
+    meta: SessionMeta,
+  ): Promise<LoginOutcome> {
+    if (user.twoFactorEnabled) {
+      const twoFactorToken =
+        await this.twoFactor.createLoginChallengeToken(user.id);
+      return {
+        requiresTwoFactor: true,
+        twoFactorToken,
+      };
+    }
 
     return this.createSessionForUser(user, meta);
   }

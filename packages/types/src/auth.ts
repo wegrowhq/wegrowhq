@@ -30,6 +30,33 @@ export interface AuthTokensResponse {
   user: UserProfile;
 }
 
+/** Returned from login/OAuth when the account has 2FA enabled. */
+export interface TwoFactorChallengeResponse {
+  requiresTwoFactor: true;
+  twoFactorToken: string;
+}
+
+export type LoginResponse = AuthTokensResponse | TwoFactorChallengeResponse;
+
+export interface TwoFactorSetupResponse {
+  secret: string;
+  otpauthUrl: string;
+  qrCodeDataUrl: string;
+}
+
+export interface TwoFactorEnableResponse {
+  recoveryCodes: string[];
+}
+
+export interface VerifyTwoFactorLoginRequest {
+  twoFactorToken: string;
+  code: string;
+}
+
+export interface TwoFactorCodeRequest {
+  code: string;
+}
+
 export interface SignupRequest {
   email: string;
   password: string;

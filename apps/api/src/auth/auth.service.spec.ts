@@ -7,6 +7,7 @@ import { AuthErrors, getAuthErrorBody } from "./auth.errors";
 import { AuthService } from "./auth.service";
 import { hashToken } from "./auth.tokens";
 import { EmailDispatchService } from "../email/email-dispatch.service";
+import { TwoFactorService } from "./two-factor.service";
 
 jest.mock("bcrypt");
 
@@ -26,6 +27,12 @@ describe("AuthService", () => {
   let jwtService: jest.Mocked<Pick<JwtService, "signAsync">>;
   let emailDispatch: jest.Mocked<
     Pick<EmailDispatchService, "sendPasswordReset" | "sendEmailVerification">
+  >;
+  let twoFactor: jest.Mocked<
+    Pick<
+      TwoFactorService,
+      "createLoginChallengeToken" | "verifyLoginChallenge"
+    >
   >;
   const env: AppEnv = {
     NODE_ENV: "test",
@@ -105,10 +112,18 @@ describe("AuthService", () => {
       sendEmailVerification: jest.fn().mockResolvedValue(undefined),
     };
 
+    twoFactor = {
+      createLoginChallengeToken: jest
+        .fn()
+        .mockResolvedValue("two-factor-challenge"),
+      verifyLoginChallenge: jest.fn(),
+    };
+
     service = new AuthService(
       prisma as unknown as PrismaService,
       jwtService as unknown as JwtService,
       emailDispatch as unknown as EmailDispatchService,
+      twoFactor as unknown as TwoFactorService,
       env,
     );
   });
@@ -181,8 +196,30 @@ describe("AuthService", () => {
       {},
     );
 
+    expect("requiresTwoFactor" in result).toBe(false);
+    if ("requiresTwoFactor" in result) return;
     expect(result.user.id).toBe("user_1");
     expect(result.refreshToken).toEqual(expect.any(String));
+  });
+
+  it("returns a 2FA challenge when two-factor is enabled", async () => {
+    jest.mocked(prisma.user.findUnique).mockResolvedValue({
+      ...user,
+      twoFactorEnabled: true,
+      twoFactorSecret: "encrypted",
+    });
+    jest.mocked(bcrypt.compare).mockResolvedValue(true as never);
+
+    const result = await service.login(
+      { email: "dev@wegrowhq.com", password: "password123" },
+      {},
+    );
+
+    expect(result).toEqual({
+      requiresTwoFactor: true,
+      twoFactorToken: "two-factor-challenge",
+    });
+    expect(prisma.session.create).not.toHaveBeenCalled();
   });
 
   it("rejects invalid login credentials with a stable error code", async () => {
@@ -259,6 +296,8 @@ describe("AuthService", () => {
       {},
     );
 
+    expect("requiresTwoFactor" in result).toBe(false);
+    if ("requiresTwoFactor" in result) return;
     expect(result.user.emailVerified).toBe(true);
     expect(prisma.user.create).toHaveBeenCalled();
   });
@@ -292,6 +331,8 @@ describe("AuthService", () => {
         providerUserId: "google-1",
       },
     });
+    expect("requiresTwoFactor" in result).toBe(false);
+    if ("requiresTwoFactor" in result) return;
     expect(result.user.id).toBe("user_1");
   });
 

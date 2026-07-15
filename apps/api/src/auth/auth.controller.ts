@@ -13,7 +13,7 @@ import type { Request, Response } from "express";
 import { Inject } from "@nestjs/common";
 import type { AppEnv } from "../config/env";
 import { APP_ENV } from "../config/config.module";
-import { AuthService } from "./auth.service";
+import { AuthService, isTwoFactorChallenge } from "./auth.service";
 import { CurrentUser } from "./decorators/current-user.decorator";
 import { Public } from "./decorators/public.decorator";
 import {
@@ -22,17 +22,21 @@ import {
   ResendVerificationDto,
   ResetPasswordDto,
   SignupDto,
+  TwoFactorCodeDto,
   UpdateProfileDto,
   VerifyEmailDto,
+  VerifyTwoFactorLoginDto,
 } from "./dto/auth.dto";
 import { GoogleOAuthGuard } from "./guards/google-oauth.guard";
 import type { OAuthProfile } from "./oauth.types";
 import type { JwtPayload } from "./strategies/jwt.strategy";
+import { TwoFactorService } from "./two-factor.service";
 
 @Controller("auth")
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
+    private readonly twoFactor: TwoFactorService,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
@@ -63,6 +67,30 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.login(dto, this.getSessionMeta(req));
+
+    if (isTwoFactorChallenge(result)) {
+      return result;
+    }
+
+    this.setRefreshCookie(res, result.refreshToken);
+
+    return {
+      accessToken: result.accessToken,
+      user: result.user,
+    };
+  }
+
+  @Public()
+  @Post("2fa/verify-login")
+  async verifyTwoFactorLogin(
+    @Body() dto: VerifyTwoFactorLoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.completeTwoFactorLogin(
+      dto,
+      this.getSessionMeta(req),
+    );
     this.setRefreshCookie(res, result.refreshToken);
 
     return {
@@ -98,6 +126,14 @@ export class AuthController {
         profile,
         this.getSessionMeta(req),
       );
+
+      if (isTwoFactorChallenge(result)) {
+        res.redirect(
+          `${this.env.WEB_ORIGIN}/login?two_factor_token=${encodeURIComponent(result.twoFactorToken)}`,
+        );
+        return;
+      }
+
       this.setRefreshCookie(res, result.refreshToken);
       res.redirect(`${this.env.WEB_ORIGIN}/auth/oauth/callback`);
     } catch {
@@ -205,6 +241,35 @@ export class AuthController {
   @Post("me/resend-verification")
   resendVerificationForMe(@CurrentUser() user: JwtPayload) {
     return this.authService.resendVerificationForUser(user.sub);
+  }
+
+  @Post("2fa/setup")
+  setupTwoFactor(@CurrentUser() user: JwtPayload) {
+    return this.twoFactor.beginSetup(user.sub);
+  }
+
+  @Post("2fa/enable")
+  enableTwoFactor(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: TwoFactorCodeDto,
+  ) {
+    return this.twoFactor.enable(user.sub, dto.code);
+  }
+
+  @Post("2fa/disable")
+  disableTwoFactor(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: TwoFactorCodeDto,
+  ) {
+    return this.twoFactor.disable(user.sub, dto.code);
+  }
+
+  @Post("2fa/recovery-codes")
+  regenerateRecoveryCodes(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: TwoFactorCodeDto,
+  ) {
+    return this.twoFactor.regenerateRecoveryCodes(user.sub, dto.code);
   }
 
   private getSessionMeta(req: Request) {

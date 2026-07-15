@@ -59,6 +59,24 @@ export class ResendVerificationDto {
   email!: string;
 }
 
+export class VerifyTwoFactorLoginDto {
+  @IsString()
+  @MinLength(1)
+  twoFactorToken!: string;
+
+  @IsString()
+  @MinLength(6)
+  @MaxLength(20)
+  code!: string;
+}
+
+export class TwoFactorCodeDto {
+  @IsString()
+  @MinLength(6)
+  @MaxLength(20)
+  code!: string;
+}
+
 export class UpdateProfileDto {
   @IsOptional()
   @IsString()

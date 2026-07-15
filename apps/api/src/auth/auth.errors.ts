@@ -73,6 +73,36 @@ export const AuthErrors = {
       message: "This email is already verified",
     }),
 
+  invalidTwoFactorCode: () =>
+    unauthorized({
+      code: AuthErrorCode.INVALID_TWO_FACTOR_CODE,
+      message: "Invalid authentication code",
+    }),
+
+  invalidTwoFactorChallenge: () =>
+    unauthorized({
+      code: AuthErrorCode.INVALID_TWO_FACTOR_CHALLENGE,
+      message: "Two-factor challenge expired or invalid. Sign in again.",
+    }),
+
+  twoFactorAlreadyEnabled: () =>
+    badRequest({
+      code: AuthErrorCode.TWO_FACTOR_ALREADY_ENABLED,
+      message: "Two-factor authentication is already enabled",
+    }),
+
+  twoFactorNotEnabled: () =>
+    badRequest({
+      code: AuthErrorCode.TWO_FACTOR_NOT_ENABLED,
+      message: "Two-factor authentication is not enabled",
+    }),
+
+  twoFactorNotInitialized: () =>
+    badRequest({
+      code: AuthErrorCode.TWO_FACTOR_NOT_INITIALIZED,
+      message: "Start two-factor setup before enabling it",
+    }),
+
   unauthorized: () =>
     unauthorized({
       code: AuthErrorCode.UNAUTHORIZED,

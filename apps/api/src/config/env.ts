@@ -30,6 +30,8 @@ const envSchema = z
       .transform((value) => value === "true"),
     GOOGLE_CLIENT_ID: optionalNonEmptyString,
     GOOGLE_CLIENT_SECRET: optionalNonEmptyString,
+    /** AES key material for TOTP secrets. Falls back to JWT_ACCESS_SECRET in development. */
+    TWO_FACTOR_ENCRYPTION_KEY: optionalNonEmptyString,
     CACHE_PROVIDER: z.enum(["redis", "memory"]).default("redis"),
     QUEUE_PROVIDER: z.enum(["rabbitmq", "memory"]).default("rabbitmq"),
     REDIS_URL: z.string().optional(),
@@ -69,6 +71,18 @@ const envSchema = z
         message:
           "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set or both omitted",
         path: ["GOOGLE_CLIENT_ID"],
+      });
+    }
+
+    if (
+      data.NODE_ENV === "production" &&
+      !data.TWO_FACTOR_ENCRYPTION_KEY
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "TWO_FACTOR_ENCRYPTION_KEY is required in production (openssl rand -base64 32)",
+        path: ["TWO_FACTOR_ENCRYPTION_KEY"],
       });
     }
   });
