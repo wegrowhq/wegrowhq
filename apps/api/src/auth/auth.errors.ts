@@ -103,6 +103,18 @@ export const AuthErrors = {
       message: "Start two-factor setup before enabling it",
     }),
 
+  currentPasswordRequired: () =>
+    badRequest({
+      code: AuthErrorCode.CURRENT_PASSWORD_REQUIRED,
+      message: "Current password is required",
+    }),
+
+  invalidCurrentPassword: () =>
+    unauthorized({
+      code: AuthErrorCode.INVALID_CURRENT_PASSWORD,
+      message: "Current password is incorrect",
+    }),
+
   unauthorized: () =>
     unauthorized({
       code: AuthErrorCode.UNAUTHORIZED,

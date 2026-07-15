@@ -98,3 +98,16 @@ export class UpdateProfileDto {
   @IsObject()
   notificationPreferences?: Record<string, unknown>;
 }
+
+export class ChangePasswordDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  currentPassword?: string;
+
+  @IsString()
+  @MinLength(PASSWORD_MIN_LENGTH)
+  @MaxLength(128)
+  newPassword!: string;
+}

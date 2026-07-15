@@ -21,6 +21,8 @@ export interface UserProfile {
   timezone: string;
   emailVerified: boolean;
   twoFactorEnabled: boolean;
+  /** False for OAuth-only accounts until a password is set. */
+  hasPassword: boolean;
   notificationPreferences: NotificationPreferences;
   createdAt: string;
 }
@@ -90,4 +92,10 @@ export interface UpdateProfileRequest {
   timezone?: string;
   avatarUrl?: string | null;
   notificationPreferences?: NotificationPreferences;
+}
+
+export interface ChangePasswordRequest {
+  /** Required when the account already has a password. */
+  currentPassword?: string;
+  newPassword: string;
 }

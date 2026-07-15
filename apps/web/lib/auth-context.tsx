@@ -11,7 +11,7 @@ import {
 } from "react";
 import { apiRequest } from "./api";
 
-interface AuthContextValue {
+export interface AuthContextValue {
   user: UserProfile | null;
   accessToken: string | null;
   loading: boolean;

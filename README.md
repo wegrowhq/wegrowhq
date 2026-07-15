@@ -178,10 +178,11 @@ pnpm check
 - [x] Password reset flow (queued email via Resend, direct-send fallback)
 - [x] Profile read/update (`GET/PATCH /auth/me`)
 - [x] Frontend: login, signup, forgot/reset password pages
-- [x] OAuth Google login (GitHub next)
-- [ ] OAuth GitHub login
+- [x] OAuth Google login
 - [x] Two-factor authentication (TOTP + recovery codes)
 - [x] Email verification (soft — login allowed until verified)
-- [ ] RBAC guards (org-scoped roles in Phase 2)
+- [x] Frontend: profile + security settings
+- [x] Change / set password from security settings
+- [x] RBAC skeleton (`@RequirePermissions`, role → permission map; org enforcement in Phase 2)
 
 See [DeveloperTasks.md](./DeveloperTasks.md) for the full roadmap.

@@ -299,6 +299,7 @@ export class TwoFactorService {
       timezone: user.timezone,
       emailVerified: user.emailVerifiedAt !== null,
       twoFactorEnabled: user.twoFactorEnabled,
+      hasPassword: user.passwordHash !== null,
       notificationPreferences: user.notificationPreferences as UserProfile["notificationPreferences"],
       createdAt: user.createdAt.toISOString(),
     };

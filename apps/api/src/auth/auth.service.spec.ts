@@ -72,6 +72,8 @@ describe("AuthService", () => {
   };
 
   beforeEach(() => {
+    jest.clearAllMocks();
+
     prisma = {
       user: {
         findUnique: jest.fn(),
@@ -365,5 +367,63 @@ describe("AuthService", () => {
     await expect(service.verifyEmail({ token: "bad" })).rejects.toEqual(
       AuthErrors.invalidVerificationToken(),
     );
+  });
+
+  it("changes password when current password is valid", async () => {
+    jest.mocked(prisma.user.findUniqueOrThrow).mockResolvedValue(user);
+    jest.mocked(bcrypt.compare).mockResolvedValue(true as never);
+    jest.mocked(bcrypt.hash).mockResolvedValue("new-hash" as never);
+    jest.mocked(prisma.user.update).mockResolvedValue({
+      ...user,
+      passwordHash: "new-hash",
+    });
+    jest.mocked(prisma.session.updateMany).mockResolvedValue({} as never);
+
+    const profile = await service.changePassword(
+      user.id,
+      { currentPassword: "old-password", newPassword: "password123" },
+      "keep-refresh",
+    );
+
+    expect(profile.hasPassword).toBe(true);
+    expect(prisma.session.updateMany).toHaveBeenCalledWith({
+      where: {
+        userId: user.id,
+        revokedAt: null,
+        refreshTokenHash: { not: hashToken("keep-refresh") },
+      },
+      data: { revokedAt: expect.any(Date) },
+    });
+  });
+
+  it("sets a password for OAuth-only accounts without current password", async () => {
+    jest.mocked(prisma.user.findUniqueOrThrow).mockResolvedValue({
+      ...user,
+      passwordHash: null,
+    });
+    jest.mocked(bcrypt.hash).mockResolvedValue("new-hash" as never);
+    jest.mocked(prisma.user.update).mockResolvedValue({
+      ...user,
+      passwordHash: "new-hash",
+    });
+    jest.mocked(prisma.session.updateMany).mockResolvedValue({} as never);
+
+    const profile = await service.changePassword(user.id, {
+      newPassword: "password123",
+    });
+
+    expect(profile.hasPassword).toBe(true);
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: user.id },
+      data: { passwordHash: "new-hash" },
+    });
+  });
+
+  it("requires current password when one already exists", async () => {
+    jest.mocked(prisma.user.findUniqueOrThrow).mockResolvedValue(user);
+
+    await expect(
+      service.changePassword(user.id, { newPassword: "password123" }),
+    ).rejects.toEqual(AuthErrors.currentPasswordRequired());
   });
 });

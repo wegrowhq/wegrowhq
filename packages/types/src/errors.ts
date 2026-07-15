@@ -14,11 +14,21 @@ export const AuthErrorCode = {
   TWO_FACTOR_ALREADY_ENABLED: "AUTH_TWO_FACTOR_ALREADY_ENABLED",
   TWO_FACTOR_NOT_ENABLED: "AUTH_TWO_FACTOR_NOT_ENABLED",
   TWO_FACTOR_NOT_INITIALIZED: "AUTH_TWO_FACTOR_NOT_INITIALIZED",
+  CURRENT_PASSWORD_REQUIRED: "AUTH_CURRENT_PASSWORD_REQUIRED",
+  INVALID_CURRENT_PASSWORD: "AUTH_INVALID_CURRENT_PASSWORD",
   UNAUTHORIZED: "AUTH_UNAUTHORIZED",
 } as const;
 
 export type AuthErrorCode =
   (typeof AuthErrorCode)[keyof typeof AuthErrorCode];
+
+export const RbacErrorCode = {
+  ORG_CONTEXT_REQUIRED: "RBAC_ORG_CONTEXT_REQUIRED",
+  INSUFFICIENT_PERMISSIONS: "RBAC_INSUFFICIENT_PERMISSIONS",
+} as const;
+
+export type RbacErrorCode =
+  (typeof RbacErrorCode)[keyof typeof RbacErrorCode];
 
 export interface ApiErrorBody {
   code: string;

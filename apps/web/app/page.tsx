@@ -26,8 +26,8 @@ export default function HomePage() {
         </h1>
 
         <p className="mt-5 max-w-2xl text-lg text-ink-muted">
-          Phase 1 identity is underway — sign up with email or Google, verify
-          your email, enable 2FA, and manage your profile. Org RBAC comes next.
+          Phase 1 identity is complete for now — auth, email verification, 2FA,
+          and profile settings. Organization RBAC enforcement arrives in Phase 2.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -38,6 +38,9 @@ export default function HomePage() {
               <span className="text-sm font-medium text-ink">
                 Signed in as {user.displayName}
               </span>
+              <Link href="/settings/profile">
+                <Button variant="secondary">Profile</Button>
+              </Link>
               <Link href="/settings/security">
                 <Button variant="secondary">Security</Button>
               </Link>

@@ -24,6 +24,7 @@ import {
   SignupDto,
   TwoFactorCodeDto,
   UpdateProfileDto,
+  ChangePasswordDto,
   VerifyEmailDto,
   VerifyTwoFactorLoginDto,
 } from "./dto/auth.dto";
@@ -209,6 +210,19 @@ export class AuthController {
     @Body() dto: UpdateProfileDto,
   ) {
     return this.authService.updateProfile(user.sub, dto);
+  }
+
+  @Post("me/change-password")
+  changePassword(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+  ) {
+    const refreshToken = req.cookies?.[this.env.REFRESH_COOKIE_NAME] as
+      | string
+      | undefined;
+
+    return this.authService.changePassword(user.sub, dto, refreshToken);
   }
 
   @Public()

@@ -33,6 +33,7 @@ import type {
   ResendVerificationDto,
   SignupDto,
   UpdateProfileDto,
+  ChangePasswordDto,
   VerifyEmailDto,
   VerifyTwoFactorLoginDto,
 } from "./dto/auth.dto";
@@ -186,6 +187,55 @@ export class AuthService {
     });
 
     return this.toUserProfile(user);
+  }
+
+  /**
+   * Change password (requires current) or set password for OAuth-only accounts.
+   * Other sessions are revoked; the caller's refresh session is kept when provided.
+   */
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    currentRefreshToken?: string,
+  ): Promise<UserProfile> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+    });
+
+    if (user.passwordHash) {
+      if (!dto.currentPassword) {
+        throw AuthErrors.currentPasswordRequired();
+      }
+
+      const valid = await bcrypt.compare(
+        dto.currentPassword,
+        user.passwordHash,
+      );
+      if (!valid) {
+        throw AuthErrors.invalidCurrentPassword();
+      }
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 12);
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
+
+    const excludeHash = currentRefreshToken
+      ? hashToken(currentRefreshToken)
+      : undefined;
+
+    await this.prisma.session.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+        ...(excludeHash ? { refreshTokenHash: { not: excludeHash } } : {}),
+      },
+      data: { revokedAt: new Date() },
+    });
+
+    return this.toUserProfile(updated);
   }
 
   async forgotPassword(dto: ForgotPasswordDto): Promise<{ resetToken?: string }> {
@@ -536,6 +586,7 @@ export class AuthService {
       timezone: user.timezone,
       emailVerified: user.emailVerifiedAt !== null,
       twoFactorEnabled: user.twoFactorEnabled,
+      hasPassword: user.passwordHash !== null,
       notificationPreferences: user.notificationPreferences as NotificationPreferences,
       createdAt: user.createdAt.toISOString(),
     };
