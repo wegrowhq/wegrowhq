@@ -8,6 +8,11 @@ import { Inject } from "@nestjs/common";
 export interface JwtPayload {
   sub: string;
   email: string;
+  /** Set when authenticated via org API key. */
+  orgId?: string;
+  apiKeyId?: string;
+  /** Effective scopes when authenticated via API key. */
+  permissions?: string[];
 }
 
 @Injectable()

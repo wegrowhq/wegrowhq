@@ -8,6 +8,8 @@ export const Permission = {
   ORG_MEMBER_INVITE: "org:member:invite",
   ORG_MEMBER_REMOVE: "org:member:remove",
   ORG_MEMBER_ROLE: "org:member:role",
+  ORG_API_KEY_MANAGE: "org:api_key:manage",
+  ORG_AUDIT_READ: "org:audit:read",
   PROJECT_CREATE: "project:create",
   PROJECT_READ: "project:read",
   PROJECT_UPDATE: "project:update",
@@ -23,6 +25,19 @@ export type Permission = (typeof Permission)[keyof typeof Permission];
 /** All known permissions — useful for custom org roles in Phase 2. */
 export const ALL_PERMISSIONS: readonly Permission[] = Object.values(Permission);
 
+/** Default scopes for newly created org API keys. */
+export const DEFAULT_API_KEY_SCOPES: readonly Permission[] = [
+  Permission.ORG_READ,
+  Permission.PROJECT_CREATE,
+  Permission.PROJECT_READ,
+  Permission.PROJECT_UPDATE,
+  Permission.PROJECT_DELETE,
+  Permission.ISSUE_CREATE,
+  Permission.ISSUE_READ,
+  Permission.ISSUE_UPDATE,
+  Permission.ISSUE_DELETE,
+];
+
 /** Default permissions bundled with each built-in org role. */
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   OWNER: ALL_PERMISSIONS,
@@ -32,6 +47,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     Permission.ORG_MEMBER_INVITE,
     Permission.ORG_MEMBER_REMOVE,
     Permission.ORG_MEMBER_ROLE,
+    Permission.ORG_API_KEY_MANAGE,
+    Permission.ORG_AUDIT_READ,
     Permission.PROJECT_CREATE,
     Permission.PROJECT_READ,
     Permission.PROJECT_UPDATE,

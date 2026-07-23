@@ -16,3 +16,11 @@ export interface EmailVerificationEmailPayload {
   displayName: string;
   verifyUrl: string;
 }
+
+export interface OrganizationInviteEmailPayload {
+  to: string;
+  organizationName: string;
+  inviterName: string;
+  role: string;
+  inviteUrl: string;
+}

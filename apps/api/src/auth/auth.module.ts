@@ -5,6 +5,7 @@ import { PassportModule } from "@nestjs/passport";
 import { APP_ENV } from "../config/config.module";
 import type { AppEnv } from "../config/env";
 import { getEnv } from "../config/env";
+import { ApiKeysModule } from "../api-keys/api-keys.module";
 import { EmailModule } from "../email/email.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
@@ -22,6 +23,7 @@ const googleEnabled = (() => {
 @Module({
   imports: [
     EmailModule,
+    ApiKeysModule,
     PassportModule.register({ defaultStrategy: "jwt" }),
     JwtModule.registerAsync({
       inject: [APP_ENV],

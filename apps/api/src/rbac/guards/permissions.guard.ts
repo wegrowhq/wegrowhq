@@ -38,6 +38,7 @@ export class PermissionsGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<{
       user?: JwtPayload;
       headers: Record<string, string | string[] | undefined>;
+      params?: Record<string, string | undefined>;
     }>();
 
     const user = request.user;
@@ -46,13 +47,28 @@ export class PermissionsGuard implements CanActivate {
     }
 
     const orgHeader = request.headers[ORG_ID_HEADER];
-    const orgId =
+    const headerOrgId =
       typeof orgHeader === "string" && orgHeader.trim().length > 0
         ? orgHeader.trim()
         : undefined;
+    const paramOrgId = request.params?.orgId?.trim() || undefined;
+    const orgId = headerOrgId ?? paramOrgId ?? user.orgId;
 
     if (!orgId) {
       throw RbacErrors.orgContextRequired();
+    }
+
+    if (user.apiKeyId) {
+      if (user.orgId !== orgId) {
+        throw RbacErrors.insufficientPermissions();
+      }
+
+      const keyPermissions = new Set(user.permissions ?? []);
+      if (!required.every((permission) => keyPermissions.has(permission))) {
+        throw RbacErrors.insufficientPermissions();
+      }
+
+      return true;
     }
 
     const membership = await this.orgResolver.resolve(user.sub, orgId);

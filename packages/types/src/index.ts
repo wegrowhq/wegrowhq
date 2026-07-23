@@ -22,8 +22,10 @@ export const theme = {
 export type Theme = typeof theme;
 
 export * from "./auth";
+export * from "./audit";
 export * from "./email";
 export * from "./errors";
+export * from "./org";
 export * from "./rbac";
 
 export interface HealthResponse {

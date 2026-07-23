@@ -1,11 +1,13 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
   buildEmailVerificationEmail,
+  buildOrganizationInviteEmail,
   buildPasswordResetEmail,
 } from "@wegrowhq/email";
 import type {
   EmailMessage,
   EmailVerificationEmailPayload,
+  OrganizationInviteEmailPayload,
   PasswordResetEmailPayload,
 } from "@wegrowhq/types";
 import { EmailService, QueueService } from "@wegrowhq/infra";
@@ -41,6 +43,22 @@ export class EmailDispatchService {
     payload: EmailVerificationEmailPayload,
   ): Promise<void> {
     const { subject, html, text } = buildEmailVerificationEmail({
+      ...payload,
+      brand: this.brand(),
+    });
+
+    await this.dispatch({
+      to: payload.to,
+      subject,
+      html,
+      text,
+    });
+  }
+
+  async sendOrganizationInvite(
+    payload: OrganizationInviteEmailPayload,
+  ): Promise<void> {
+    const { subject, html, text } = buildOrganizationInviteEmail({
       ...payload,
       brand: this.brand(),
     });
