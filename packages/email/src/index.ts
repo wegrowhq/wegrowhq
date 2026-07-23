@@ -14,3 +14,5 @@ export { buildEmailVerificationEmail } from "./templates/email-verification";
 export type { EmailVerificationTemplateInput } from "./templates/email-verification";
 export { buildNotificationEmail } from "./templates/notification";
 export type { NotificationEmailInput } from "./templates/notification";
+export { buildOrganizationInviteEmail } from "./templates/organization-invite";
+export type { OrganizationInviteTemplateInput } from "./templates/organization-invite";

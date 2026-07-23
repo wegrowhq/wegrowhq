@@ -185,4 +185,15 @@ pnpm check
 - [x] Change / set password from security settings
 - [x] RBAC skeleton (`@RequirePermissions`, role → permission map; org enforcement in Phase 2)
 
+## Phase 2 progress (Organizations)
+
+- [x] Organization + member + workspace + invite tables
+- [x] Create / list / get / update org APIs
+- [x] Members list API
+- [x] `PrismaOrgPermissionResolver` (X-Org-Id or `:orgId` route param)
+- [x] Frontend: create org, switcher, org detail/settings
+- [x] Email invitations
+- [x] API keys
+- [x] Audit log
+
 See [DeveloperTasks.md](./DeveloperTasks.md) for the full roadmap.

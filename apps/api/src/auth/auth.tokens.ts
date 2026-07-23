@@ -15,3 +15,7 @@ export function createPasswordResetToken(): string {
 export function createEmailVerificationToken(): string {
   return randomBytes(32).toString("base64url");
 }
+
+export function createOrganizationInviteToken(): string {
+  return randomBytes(32).toString("base64url");
+}

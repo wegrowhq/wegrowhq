@@ -28,9 +28,17 @@ function LoginForm() {
 
   const needsTwoFactor = Boolean(twoFactorToken);
 
+  const nextPath = (() => {
+    const raw = searchParams.get("next");
+    if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+      return "/";
+    }
+    return raw;
+  })();
+
   async function completeSession(session: AuthTokensResponse) {
     setSession(session);
-    router.push("/");
+    router.push(nextPath);
   }
 
   async function handlePasswordSubmit(event: React.FormEvent<HTMLFormElement>) {

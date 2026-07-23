@@ -4,12 +4,15 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@wegrowhq/ui";
 import { EmailVerificationBanner } from "@/components/email-verification-banner";
+import { OrgSwitcher } from "@/components/org-switcher";
 import { useAuth } from "@/lib/auth-context";
+import { useOrg } from "@/lib/org-context";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 export default function HomePage() {
   const { user, loading, logout } = useAuth();
+  const { activeOrg, organizations } = useOrg();
 
   return (
     <main className="relative min-h-screen overflow-hidden">
@@ -26,8 +29,8 @@ export default function HomePage() {
         </h1>
 
         <p className="mt-5 max-w-2xl text-lg text-ink-muted">
-          Phase 1 identity is complete for now — auth, email verification, 2FA,
-          and profile settings. Organization RBAC enforcement arrives in Phase 2.
+          Phase 2 foundations are in place — organizations, invites, API keys,
+          and an audit log. Project management comes next.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -69,11 +72,29 @@ export default function HomePage() {
           </a>
         </div>
 
+        {user ? (
+          <div className="mt-10 space-y-4 rounded-2xl border border-[var(--border)] bg-white/90 p-6 shadow-sm backdrop-blur">
+            <OrgSwitcher />
+            {activeOrg ? (
+              <p className="text-sm text-ink-muted">
+                Active:{" "}
+                <span className="font-medium text-ink">{activeOrg.name}</span>{" "}
+                <span className="font-mono text-xs">({activeOrg.slug})</span> ·{" "}
+                {activeOrg.role}
+              </p>
+            ) : organizations.length === 0 ? (
+              <p className="text-sm text-ink-muted">
+                Create an organization to start inviting teammates and projects.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="mt-12 grid gap-4 sm:grid-cols-3">
           {[
             { label: "Frontend", value: "Next.js 16 + Tailwind 4" },
             { label: "Backend", value: "NestJS + JWT sessions" },
-            { label: "Monorepo", value: "Turborepo + pnpm" },
+            { label: "Tenancy", value: "Org-scoped RBAC" },
           ].map((item) => (
             <div
               key={item.label}

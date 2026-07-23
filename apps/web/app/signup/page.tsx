@@ -3,17 +3,26 @@
 import type { AuthTokensResponse } from "@wegrowhq/types";
 import { Button, Input } from "@wegrowhq/ui";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { AuthDivider } from "@/components/auth-divider";
 import { AuthShell } from "@/components/auth-shell";
 import { OAuthGoogleButton } from "@/components/oauth-google-button";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
-export default function SignupPage() {
+function safeNextPath(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+    return "/";
+  }
+  return raw;
+}
+
+function SignupForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setSession } = useAuth();
+  const nextPath = safeNextPath(searchParams.get("next"));
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,13 +40,18 @@ export default function SignupPage() {
         body: { email, password, displayName },
       });
       setSession(session);
-      router.push("/");
+      router.push(nextPath);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Signup failed");
     } finally {
       setSubmitting(false);
     }
   }
+
+  const loginHref =
+    nextPath === "/"
+      ? "/login"
+      : `/login?next=${encodeURIComponent(nextPath)}`;
 
   return (
     <AuthShell
@@ -46,7 +60,7 @@ export default function SignupPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-accent">
+          <Link href={loginHref} className="font-semibold text-accent">
             Sign in
           </Link>
         </>
@@ -80,10 +94,32 @@ export default function SignupPage() {
           required
         />
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        <Button type="submit" disabled={submitting} className="w-full">
+        <Button type="submit" disabled={submitting}>
           {submitting ? "Creating account…" : "Create account"}
         </Button>
       </form>
     </AuthShell>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense
+      fallback={
+        <AuthShell
+          title="Create your account"
+          subtitle="Loading…"
+          footer={
+            <Link href="/login" className="font-semibold text-accent">
+              Sign in
+            </Link>
+          }
+        >
+          <p className="text-sm text-ink-muted">Loading…</p>
+        </AuthShell>
+      }
+    >
+      <SignupForm />
+    </Suspense>
   );
 }

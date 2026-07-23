@@ -17,6 +17,7 @@ export class ApiError extends Error {
 interface RequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
   accessToken?: string | null;
+  orgId?: string | null;
 }
 
 function parseApiError(payload: ApiErrorResponse | null): {
@@ -53,6 +54,10 @@ export async function apiRequest<T>(
 
   if (options.accessToken) {
     headers.set("Authorization", `Bearer ${options.accessToken}`);
+  }
+
+  if (options.orgId) {
+    headers.set("X-Org-Id", options.orgId);
   }
 
   const response = await fetch(`${API_URL}${path}`, {
