@@ -27,9 +27,6 @@ async function bootstrap() {
     }),
   );
 
-  console.log('CORS origin configured as:', env.WEB_ORIGIN);
-
-
   app.enableCors({
     origin: env.WEB_ORIGIN,
     credentials: true,
