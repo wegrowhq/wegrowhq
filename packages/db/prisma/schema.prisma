@@ -50,6 +50,8 @@ model User {
   organizationInvites      OrganizationInvite[]
   organizationApiKeys      OrganizationApiKey[]
   auditEvents              AuditEvent[]
+  createdProjects          Project[]
+  projectMembers           ProjectMember[]
 
   @@map("users")
 }
@@ -139,6 +141,7 @@ model Organization {
   invites     OrganizationInvite[]
   apiKeys     OrganizationApiKey[]
   auditEvents AuditEvent[]
+  projects    Project[]
 
   @@map("organizations")
 }
@@ -179,7 +182,7 @@ model OrganizationInvite {
   @@map("organization_invites")
 }
 
-/// Workspace within an organization (projects land in Phase 3).
+/// Workspace within an organization.
 model Workspace {
   id             String   @id @default(cuid())
   organizationId String   @map("organization_id")
@@ -189,10 +192,152 @@ model Workspace {
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projects     Project[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])
   @@map("workspaces")
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ON_HOLD
+  ARCHIVED
+}
+
+/// Project within a workspace — issue tracking lands in Phase 4.
+model Project {
+  id             String        @id @default(cuid())
+  organizationId String        @map("organization_id")
+  workspaceId    String        @map("workspace_id")
+  name           String
+  /// Short uppercase key for issue prefixes later (e.g. ACME).
+  key            String
+  slug           String
+  description    String?
+  status         ProjectStatus @default(ACTIVE)
+  settings       Json          @default("{}")
+  createdById    String?       @map("created_by_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  epics        ProjectEpic[]
+  milestones   ProjectMilestone[]
+  releases     ProjectRelease[]
+  components   ProjectComponent[]
+  members      ProjectMember[]
+
+  @@unique([organizationId, key])
+  @@unique([organizationId, slug])
+  @@index([workspaceId])
+  @@index([organizationId, status])
+  @@map("projects")
+}
+
+/// Project-level membership — elevates or grants project/issue permissions beyond org role.
+model ProjectMember {
+  id                   String   @id @default(cuid())
+  projectId            String   @map("project_id")
+  userId               String   @map("user_id")
+  role                 Role     @default(DEVELOPER)
+  /// Extra permission strings merged on top of the project role.
+  permissionOverrides  String[] @default([]) @map("permission_overrides")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+enum PlanningStatus {
+  PLANNED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum ReleaseStatus {
+  PLANNED
+  RELEASED
+  CANCELLED
+}
+
+/// Large body of work spanning multiple issues (Phase 4).
+model ProjectEpic {
+  id          String         @id @default(cuid())
+  projectId   String         @map("project_id")
+  name        String
+  description String?
+  status      PlanningStatus @default(PLANNED)
+  sortOrder   Int            @default(0) @map("sort_order")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
+  @@map("project_epics")
+}
+
+/// Dated target for a set of work.
+model ProjectMilestone {
+  id          String         @id @default(cuid())
+  projectId   String         @map("project_id")
+  name        String
+  description String?
+  dueDate     DateTime?      @map("due_date")
+  status      PlanningStatus @default(PLANNED)
+  sortOrder   Int            @default(0) @map("sort_order")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
+  @@map("project_milestones")
+}
+
+/// Versioned shippable unit.
+model ProjectRelease {
+  id          String        @id @default(cuid())
+  projectId   String        @map("project_id")
+  name        String
+  version     String?
+  description String?
+  status      ReleaseStatus @default(PLANNED)
+  releasedAt  DateTime?     @map("released_at")
+  sortOrder   Int           @default(0) @map("sort_order")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
+  @@map("project_releases")
+}
+
+/// Logical area of a project (e.g. API, Web, Mobile).
+model ProjectComponent {
+  id          String   @id @default(cuid())
+  projectId   String   @map("project_id")
+  name        String
+  description String?
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, name])
+  @@index([projectId, sortOrder])
+  @@map("project_components")
 }
 
 /// Org-scoped API keys for machine/script access. Secret stored hashed; shown once at create.

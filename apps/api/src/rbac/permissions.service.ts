@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import {
   ALL_PERMISSIONS,
+  PROJECT_SCOPED_PERMISSIONS,
   ROLE_PERMISSIONS,
   type OrgPermissionContext,
   type Permission,
@@ -14,14 +15,25 @@ export class PermissionsService {
     return ROLE_PERMISSIONS[role];
   }
 
-  /** Effective permissions for a member (role defaults + optional custom grants). */
+  /** Effective permissions for a member (org role + project role + overrides). */
   getEffectivePermissions(context: OrgPermissionContext): readonly Permission[] {
-    const base = this.getPermissionsForRole(context.role);
-    if (!context.customPermissions?.length) {
-      return base;
+    const granted = new Set<Permission>(this.getPermissionsForRole(context.role));
+
+    if (context.projectRole) {
+      for (const permission of this.getPermissionsForRole(context.projectRole)) {
+        if (PROJECT_SCOPED_PERMISSIONS.includes(permission)) {
+          granted.add(permission);
+        }
+      }
     }
 
-    return [...new Set([...base, ...context.customPermissions])];
+    if (context.customPermissions?.length) {
+      for (const permission of context.customPermissions) {
+        granted.add(permission);
+      }
+    }
+
+    return [...granted];
   }
 
   roleHasPermission(role: Role, permission: Permission): boolean {

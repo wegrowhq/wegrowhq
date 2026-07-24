@@ -5,8 +5,9 @@ import {
   Injectable,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import type { Permission } from "@wegrowhq/types";
+import type { Permission, Role } from "@wegrowhq/types";
 import type { JwtPayload } from "../../auth/strategies/jwt.strategy";
+import { PrismaService } from "../../prisma/prisma.service";
 import { PERMISSIONS_KEY } from "../decorators/require-permissions.decorator";
 import { ORG_ID_HEADER } from "../decorators/org-id.decorator";
 import {
@@ -23,6 +24,7 @@ export class PermissionsGuard implements CanActivate {
     private readonly permissions: PermissionsService,
     @Inject(ORG_PERMISSION_RESOLVER)
     private readonly orgResolver: OrgPermissionResolver,
+    private readonly prisma: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -74,6 +76,32 @@ export class PermissionsGuard implements CanActivate {
     const membership = await this.orgResolver.resolve(user.sub, orgId);
     if (!membership) {
       throw RbacErrors.orgContextRequired();
+    }
+
+    const projectId = request.params?.projectId?.trim() || undefined;
+    if (projectId) {
+      const projectMember = await this.prisma.projectMember.findUnique({
+        where: {
+          projectId_userId: {
+            projectId,
+            userId: user.sub,
+          },
+        },
+      });
+
+      if (projectMember) {
+        membership.projectRole = projectMember.role as Role;
+        if (
+          this.permissions.isValidPermissionList(
+            projectMember.permissionOverrides,
+          )
+        ) {
+          membership.customPermissions = [
+            ...(membership.customPermissions ?? []),
+            ...projectMember.permissionOverrides,
+          ];
+        }
+      }
     }
 
     if (!this.permissions.contextHasAllPermissions(membership, required)) {

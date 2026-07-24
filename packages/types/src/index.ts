@@ -26,6 +26,8 @@ export * from "./audit";
 export * from "./email";
 export * from "./errors";
 export * from "./org";
+export * from "./project";
+export * from "./project-templates";
 export * from "./rbac";
 
 export interface HealthResponse {

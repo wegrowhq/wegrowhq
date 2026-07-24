@@ -43,6 +43,8 @@ const ACTION_LABELS: Record<string, string> = {
   "org.invite.revoked": "Invite revoked",
   "org.api_key.created": "API key created",
   "org.api_key.revoked": "API key revoked",
+  "project.created": "Project created",
+  "project.updated": "Project updated",
 };
 
 const cache = new Map<string, Promise<OrgBundle>>();
