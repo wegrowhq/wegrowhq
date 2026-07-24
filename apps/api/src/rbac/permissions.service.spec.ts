@@ -33,6 +33,20 @@ describe("PermissionsService", () => {
     expect(effective).not.toContain(Permission.PROJECT_DELETE);
   });
 
+  it("elevates project-scoped permissions via project role", () => {
+    const effective = service.getEffectivePermissions({
+      orgId: "org_1",
+      userId: "user_1",
+      role: "VIEWER",
+      projectRole: "DEVELOPER",
+    });
+
+    expect(effective).toContain(Permission.ISSUE_CREATE);
+    expect(effective).toContain(Permission.ISSUE_UPDATE);
+    expect(effective).not.toContain(Permission.PROJECT_CREATE);
+    expect(effective).not.toContain(Permission.ORG_UPDATE);
+  });
+
   it("validates permission lists against known permissions", () => {
     expect(
       service.isValidPermissionList([

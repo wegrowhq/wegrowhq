@@ -196,4 +196,14 @@ pnpm check
 - [x] API keys
 - [x] Audit log
 
+## Phase 3 progress (Projects)
+
+- [x] Project model (org + workspace scoped, key/slug/status)
+- [x] Create / list / get / update project APIs
+- [x] Frontend: project list, create, settings
+- [x] Epics / milestones / releases / components
+- [x] Project membership + permission overrides
+- [x] Project templates
+- [x] Richer project settings (workflow / custom fields)
+
 See [DeveloperTasks.md](./DeveloperTasks.md) for the full roadmap.

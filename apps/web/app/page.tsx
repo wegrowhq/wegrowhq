@@ -29,8 +29,8 @@ export default function HomePage() {
         </h1>
 
         <p className="mt-5 max-w-2xl text-lg text-ink-muted">
-          Phase 2 foundations are in place — organizations, invites, API keys,
-          and an audit log. Project management comes next.
+          Phase 3 is underway — create projects inside your organization and
+          manage settings. Issues and boards come next.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">

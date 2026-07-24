@@ -44,12 +44,20 @@ export function OrgSwitcher() {
         New
       </Link>
       {activeOrg ? (
-        <Link
-          href={`/orgs/${activeOrg.id}`}
-          className="text-sm font-medium text-ink-muted hover:text-ink"
-        >
-          Settings
-        </Link>
+        <>
+          <Link
+            href={`/orgs/${activeOrg.id}/projects`}
+            className="text-sm font-medium text-accent hover:text-accent-hover"
+          >
+            Projects
+          </Link>
+          <Link
+            href={`/orgs/${activeOrg.id}`}
+            className="text-sm font-medium text-ink-muted hover:text-ink"
+          >
+            Settings
+          </Link>
+        </>
       ) : null}
     </div>
   );

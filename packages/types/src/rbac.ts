@@ -95,6 +95,20 @@ export interface OrgPermissionContext {
   orgId: string;
   userId: string;
   role: Role;
-  /** Future: custom org-defined role id + expanded permission set. */
+  /** Project membership role when acting inside a project. */
+  projectRole?: Role;
+  /** Custom grants (org custom roles + project permission overrides). */
   customPermissions?: readonly Permission[];
 }
+
+/** Permissions that project membership may elevate. */
+export const PROJECT_SCOPED_PERMISSIONS: readonly Permission[] = [
+  Permission.PROJECT_READ,
+  Permission.PROJECT_UPDATE,
+  Permission.PROJECT_DELETE,
+  Permission.ISSUE_CREATE,
+  Permission.ISSUE_READ,
+  Permission.ISSUE_UPDATE,
+  Permission.ISSUE_DELETE,
+];
+
