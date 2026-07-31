@@ -26,6 +26,17 @@ export const AuditAction = {
   PROJECT_MEMBER_REMOVED: "project.member.removed",
   PROJECT_TEMPLATE_APPLIED: "project.template.applied",
   PROJECT_SETTINGS_UPDATED: "project.settings.updated",
+  ISSUE_CREATED: "issue.created",
+  ISSUE_UPDATED: "issue.updated",
+  ISSUE_DELETED: "issue.deleted",
+  ISSUE_LABEL_CREATED: "issue.label.created",
+  ISSUE_LABEL_UPDATED: "issue.label.updated",
+  ISSUE_LABEL_DELETED: "issue.label.deleted",
+  ISSUE_COMMENT_CREATED: "issue.comment.created",
+  ISSUE_COMMENT_UPDATED: "issue.comment.updated",
+  ISSUE_COMMENT_DELETED: "issue.comment.deleted",
+  ISSUE_DEPENDENCY_ADDED: "issue.dependency.added",
+  ISSUE_DEPENDENCY_REMOVED: "issue.dependency.removed",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];

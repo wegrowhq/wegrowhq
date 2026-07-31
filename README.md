@@ -206,4 +206,14 @@ pnpm check
 - [x] Project templates
 - [x] Richer project settings (workflow / custom fields)
 
+## Phase 4 progress (Issues)
+
+- [x] Issue model + CRUD APIs (key/number, type, workflow status, priority, assignee, estimates, labels, custom fields)
+- [x] Frontend: issue list, create, detail
+- [x] Comments + activity feed
+- [x] Rich text editor + mentions
+- [ ] Attachments
+- [x] Subtasks + dependencies
+- [x] Full-text search
+
 See [DeveloperTasks.md](./DeveloperTasks.md) for the full roadmap.
