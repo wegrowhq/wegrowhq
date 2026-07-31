@@ -340,6 +340,12 @@ function ProjectDetailView({
           >
             All projects
           </Link>
+          <Link
+            href={`/orgs/${orgId}/projects/${projectId}/issues`}
+            className="text-sm font-medium text-accent"
+          >
+            Issues
+          </Link>
         </div>
 
         <div className="rounded-2xl border border-[var(--border)] bg-white/90 p-8 shadow-sm backdrop-blur">
@@ -359,6 +365,12 @@ function ProjectDetailView({
               ? ` · template ${project.settings.templateId}`
               : ""}
           </p>
+
+          <div className="mt-6">
+            <Link href={`/orgs/${orgId}/projects/${projectId}/issues`}>
+              <Button type="button">View issues</Button>
+            </Link>
+          </div>
 
           <form className="mt-8 flex flex-col gap-4" onSubmit={handleSave}>
             <Input

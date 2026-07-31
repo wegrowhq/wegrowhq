@@ -25,6 +25,7 @@ export * from "./auth";
 export * from "./audit";
 export * from "./email";
 export * from "./errors";
+export * from "./issue";
 export * from "./org";
 export * from "./project";
 export * from "./project-templates";

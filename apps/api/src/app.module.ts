@@ -11,6 +11,7 @@ import { MetricsModule } from "./observability/metrics.module";
 import { SentryObservabilityModule } from "./observability/sentry.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { ProjectsModule } from "./projects/projects.module";
+import { IssuesModule } from "./issues/issues.module";
 import { RbacModule } from "./rbac/rbac.module";
 import { OrgsModule } from "./orgs/orgs.module";
 
@@ -24,6 +25,7 @@ import { OrgsModule } from "./orgs/orgs.module";
     ApiKeysModule,
     AuditModule,
     ProjectsModule,
+    IssuesModule,
     AuthModule,
     SentryObservabilityModule,
     MetricsModule,
